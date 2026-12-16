@@ -2,6 +2,8 @@
 
 A responsive memory (concentration) game with a Studio Ghibli–inspired pastoral aesthetic.
 
+[**▶ Live Demo**](https://enfren.github.io/ghibli-memory/)
+
 ## Features
 
 - **Responsive grid** — 10×10 on large screens, 8×8 on medium, 4×4 on mobile
@@ -26,4 +28,10 @@ Open `index.html` in any modern browser. No build step required.
 - CSS Grid + Flexbox for layout
 - `vmin` + `clamp()` for fluid sizing
 - `localStorage` for score persistence
-- Debounced resize listener for grid re-rendering   
+- Debounced resize listener for grid re-rendering
+
+## License
+
+CC BY-NC-SA 4.0 — see [LICENSE](LICENSE)
+
+For commercial use, see [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md). 
