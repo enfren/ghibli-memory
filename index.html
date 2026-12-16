@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ghibli-memory</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -83,7 +86,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    /* ~50% of the card's width: board is 70vmin, divided by grid size, halved */
     font-size: calc(70vmin / var(--grid-size) * 0.5);
     transition: transform 0.4s, background 0.3s;
     box-shadow: 0 2px 4px rgba(0,0,0,0.15);
