@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: linear-gradient(
+      to bottom,
+      #87CEEB 0%,
+      #a8d8ea 35%,
+      #d4e8c2 65%,
+      #7cb342 100%
+    );
+    font-family: 'Georgia', serif;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 28vh;
+    background:
+      radial-gradient(ellipse 120% 80% at 20% 100%, #5a9e3e 0%, transparent 60%),
+      radial-gradient(ellipse 100% 70% at 80% 100%, #6aad45 0%, transparent 55%),
+      radial-gradient(ellipse 140% 90% at 50% 110%, #4a8c2f 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cloud {
+    position: fixed;
+    background: rgba(255,255,255,0.85);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: drift linear infinite;
+  }
+  .cloud:nth-child(1) { width: 180px; height: 60px; top: 8%;  left: -200px; animation-duration: 45s; }
+  .cloud:nth-child(2) { width: 120px; height: 45px; top: 18%; left: -150px; animation-duration: 60s; animation-delay: 10s; }
+  .cloud:nth-child(3) { width: 220px; height: 70px; top: 5%;  left: -250px; animation-duration: 50s; animation-delay: 25s; }
+  @keyframes drift {
+    to { transform: translateX(calc(100vw + 300px)); }
+  }
+
+  .leaderboard {
+    margin-bottom: 10px;
+    display: flex;
+    gap: 16px;
+    font-size: clamp(0.9rem, 2.4vmin, 1.4rem);
+    color: #3e2723;
+  }
+  .leaderboard .entry {
+    background: rgba(255, 250, 235, 0.6);
+    backdrop-filter: blur(4px);
+    padding: 6px 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .board {
+    display: grid;
+    gap: clamp(2px, 0.4vmin, 6px);
+    padding: clamp(8px, 1.5vmin, 18px);
+    background: rgba(255, 250, 235, 0.55);
+    backdrop-filter: blur(6px);
+    border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    width: 70vmin;
+    height: 70vmin;
+  }
+
+  .card {
+    cursor: pointer;
+    border-radius: 5px;
+    background: #5d4e37;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* ~50% of the card's width: board is 70vmin, divided by grid size, halved */
+    font-size: calc(70vmin / var(--grid-size) * 0.5);
+    transition: transform 0.4s, background 0.3s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  }
+  .card:hover { transform: scale(1.06); }
+  .card.flipped {
+    background: #fffde7;
+    transform: rotateY(180deg);
+  }
+  .card.matched {
+    background: #e8f5e9;
+    box-shadow: 0 0 6px rgba(102,187,106,0.5);
+  }
+
+  .bottom-bar {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .counter, .new-game-btn, .reset-btn {
+    font-size: clamp(0.9rem, 2vmin, 1.3rem);
+    color: #3e2723;
+    background: rgba(255, 250, 235, 0.6);
+    backdrop-filter: blur(4px);
+    padding: 4px 16px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  .new-game-btn, .reset-btn {
+    font-family: 'Georgia', serif;
+    border: none;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .new-game-btn:hover, .reset-btn:hover {
+    background: rgba(255, 250, 235, 0.85);
+    transform: scale(1.04);
+  }
+  .new-game-btn:active, .reset-btn:active {
+    transform: scale(0.97);
+  }
+</style>
+</head>
+<body>
+
+<div class="cloud"></div>
+<div class="cloud"></div>
+<div class="cloud"></div>
+
+<div class="leaderboard" id="leaderboard"></div>
+<div class="board" id="board"></div>
+<div class="bottom-bar">
+  <div class="counter" id="counter">Attempts: 0</div>
+  <button class="new-game-btn" id="newGameBtn">New Game</button>
+  <button class="reset-btn" id="resetBtn">Reset Scores</button>
+</div>
+
+<script>
+  const allSymbols = [
+    '🌸','🍄','🦋','🌿','🌻','🐛','🌙','⭐','🍀','🐞',
+    '🌈','🍁','🍃','🐸','🌊','🌺','🦎','🪶','🦌','🌾',
+    '🍂','🐦','🌱','🪵','🦔','🌦','🐇','🌷','🍇','🐍',
+    '🐚','🪻','🦉','🌳','🐢','🌄','🌵','🐝','🍯','🌲',
+    '🐿','🌧','🐁','🪺','🦊','🌞','🐨','🍄‍🟫','🦕','🌋'
+  ];
+
+  const board = document.getElementById('board');
+  const counterEl = document.getElementById('counter');
+  const leaderboardEl = document.getElementById('leaderboard');
+  const newGameBtn = document.getElementById('newGameBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const FLIP_DELAY = 500;
+
+  let first, lock, attempts, matchedPairs, totalPairs;
+
+  function getScores() {
+    // Parse the stored string back into an array; filter out invalid (zero) scores
+    try { return (JSON.parse(localStorage.getItem('ghibliMemoryScores')) || []).filter(s => s > 0); }
+    catch { return []; }
+  }
+
+  function saveScore(score) {
+    if (score <= 0) return;
+    let scores = getScores();
+    scores.push(score);
+    scores.sort((a, b) => a - b);
+    scores = scores.slice(0, 3);
+    // Convert array to a string so localStorage can store it
+    localStorage.setItem('ghibliMemoryScores', JSON.stringify(scores));
+    renderLeaderboard();
+  }
+
+  function renderLeaderboard() {
+    const scores = getScores();
+    const medals = ['🥇','🥈','🥉'];
+    leaderboardEl.innerHTML = [0, 1, 2].map(i => {
+      const val = scores[i] !== undefined ? scores[i] : '—';
+      return `<div class="entry">${medals[i]} ${val}</div>`;
+    }).join('');
+  }
+
+  function getGridSize() {
+    const w = Math.min(window.innerWidth, window.innerHeight);
+    if (w >= 1200) return 10;
+    if (w >= 600)  return 8;
+    return 4;
+  }
+
+  function buildBoard() {
+    const size = getGridSize();
+    // Set CSS variable so card font-size can compute 50% of card width
+    board.style.setProperty('--grid-size', size);
+
+    totalPairs = (size * size) / 2;
+    matchedPairs = 0;
+    const chosen = allSymbols.slice(0, totalPairs);
+    const deck = [...chosen, ...chosen];
+    deck.sort(() => Math.random() - 0.5);
+
+    board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    board.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+    board.innerHTML = '';
+    first = null;
+    lock = false;
+    attempts = 0;
+    counterEl.textContent = 'Attempts: 0';
+
+    deck.forEach(s => {
+      const c = document.createElement('div');
+      c.className = 'card';
+      c.dataset.symbol = s;
+
+      c.addEventListener('click', () => {
+        if (lock || c.classList.contains('flipped')) return;
+        c.textContent = s;
+        c.classList.add('flipped');
+
+        if (!first) { first = c; return; }
+
+        attempts++;
+        counterEl.textContent = `Attempts: ${attempts}`;
+        lock = true;
+
+        setTimeout(() => {
+          if (c.dataset.symbol === first.dataset.symbol) {
+            c.classList.add('matched');
+            first.classList.add('matched');
+            matchedPairs++;
+            if (matchedPairs === totalPairs) saveScore(attempts);
+          } else {
+            [c, first].forEach(x => { x.textContent = ''; x.classList.remove('flipped'); });
+          }
+          first = null;
+          lock = false;
+        }, FLIP_DELAY);
+      });
+
+      board.appendChild(c);
+    });
+  }
+
+  newGameBtn.addEventListener('click', buildBoard);
+
+  resetBtn.addEventListener('click', () => {
+    localStorage.removeItem('ghibliMemoryScores');
+    renderLeaderboard();
+  });
+
+  renderLeaderboard();
+  buildBoard();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(buildBoard, 200);
+  });
+</script>
+</body>
+</html>   
